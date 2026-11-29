@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || "dev-secret-change-me-in-production-please");
-const PUBLIC = ["/login", "/register", "/privacy", "/terms", "/api/auth", "/api/whatsapp/webhook", "/api/health"];
+const PUBLIC = ["/login", "/register", "/privacy", "/terms", "/data-deletion", "/api/auth", "/api/whatsapp/webhook", "/api/health"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
