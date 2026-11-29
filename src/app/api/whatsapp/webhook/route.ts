@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
 import { normalizePhone } from "@/lib/phone";
+import { rateLimit } from "@/lib/rate-limit";
 import { handleWhatsappMessage } from "@/lib/whatsapp-handler";
 
 export const runtime = "nodejs";
@@ -31,6 +32,10 @@ function verifySignature(raw: string, signature: string | null): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for") || "unknown";
+  if (!rateLimit(`wh:${ip}`, 60, 60000)) {
+    return NextResponse.json({ error: "Rate limited" }, { status: 429 });
+  }
   const raw = await req.text();
   const signature = req.headers.get("x-hub-signature-256");
   if (!verifySignature(raw, signature)) {

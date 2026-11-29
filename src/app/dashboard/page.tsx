@@ -8,19 +8,24 @@ export default function DashboardPage() {
   const [summary, setSummary] = useState<any>(null);
   const [recent, setRecent] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
+  async function load() {
+    const [b, s, t] = await Promise.all([
+      fetch("/api/balances").then((r) => r.json()),
+      fetch("/api/reports/summary").then((r) => r.json()),
+      fetch("/api/transactions").then((r) => r.json()),
+    ]);
+    setBalances(b);
+    setSummary(s);
+    setRecent((t.transactions || []).slice(0, 8));
+    setLoading(false);
+    setLastUpdated(new Date());
+  }
   useEffect(() => {
-    (async () => {
-      const [b, s, t] = await Promise.all([
-        fetch("/api/balances").then((r) => r.json()),
-        fetch("/api/reports/summary").then((r) => r.json()),
-        fetch("/api/transactions").then((r) => r.json()),
-      ]);
-      setBalances(b);
-      setSummary(s);
-      setRecent((t.transactions || []).slice(0, 8));
-      setLoading(false);
-    })();
+    load();
+    const interval = setInterval(load, 15000);
+    return () => clearInterval(interval);
   }, []);
 
   if (loading) return <div className="p-8 text-center">Memuat...</div>;
@@ -29,7 +34,10 @@ export default function DashboardPage() {
     <div>
       <Nav />
       <main className="max-w-6xl mx-auto p-4 space-y-6">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <div className="flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Dashboard</h1>
+          <span className="text-xs text-gray-400">Diperbarui {lastUpdated ? lastUpdated.toLocaleTimeString("id-ID") : "-"} · auto-refresh 15s</span>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card title="Total Aset Kas" value={formatRupiah(BigInt(balances?.total || "0"))} />
           <Card title="Pemasukan Bulan Ini" value={formatRupiah(BigInt(summary?.income || "0"))} />
