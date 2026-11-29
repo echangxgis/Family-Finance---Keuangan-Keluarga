@@ -1,0 +1,379 @@
+// Prisma schema for Family Finance
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  OWNER
+  MEMBER
+}
+
+enum AccountType {
+  BANK
+  CASH
+  E_WALLET
+  SAVINGS
+  INVESTMENT
+  CREDIT
+  EQUITY
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+  ADJUSTMENT
+  RETURN
+}
+
+enum TransactionStatus {
+  DRAFT
+  PENDING_CONFIRMATION
+  CONFIRMED
+  FINAL
+  VOIDED
+  CANCELLED
+}
+
+enum InputChannel {
+  WHATSAPP
+  DASHBOARD
+  SYSTEM
+}
+
+enum CategoryType {
+  INCOME
+  EXPENSE
+  BOTH
+}
+
+enum AttachmentType {
+  IMAGE
+  DOCUMENT
+  OTHER
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  FAILED
+  DUPLICATE
+}
+
+// ---------- Core ----------
+
+model Family {
+  id          String   @id @default(cuid())
+  name        String
+  timezone    String   @default("Asia/Jayapura")
+  currency    String   @default("IDR")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members             FamilyMember[]
+  whatsappAccounts    WhatsappAccount[]
+  accounts            Account[]
+  categories          Category[]
+  transactions        Transaction[]
+  journalEntries      JournalEntry[]
+  budgets             Budget[]
+  savingsGoals        SavingsGoal[]
+  webhookEvents       WebhookEvent[]
+  auditLogs           AuditLog[]
+  notificationPrefs   NotificationPreference[]
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  familyMembers   FamilyMember[]
+  transactions    Transaction[]     @relation("TransactionCreator")
+  auditLogs       AuditLog[]        @relation("AuditActor")
+}
+
+model FamilyMember {
+  id        String   @id @default(cuid())
+  familyId  String
+  userId    String
+  role      Role     @default(MEMBER)
+  joinedAt  DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([familyId, userId])
+  @@index([familyId])
+}
+
+model WhatsappAccount {
+  id            String   @id @default(cuid())
+  familyId      String
+  userId        String?
+  phoneE164     String   @unique
+  displayName   String?
+  verified      Boolean  @default(false)
+  active        Boolean  @default(true)
+  verifiedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([phoneE164])
+}
+
+// ---------- Finance ----------
+
+model Account {
+  id           String      @id @default(cuid())
+  familyId     String
+  name         String
+  type         AccountType
+  currency     String      @default("IDR")
+  openingBalance BigInt    @default(0)
+  openingDate   DateTime  @default(now())
+  isActive      Boolean   @default(true)
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  family           Family            @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  transactionsFrom Transaction[]     @relation("SourceAccount")
+  transactionsTo   Transaction[]     @relation("DestinationAccount")
+  journalLines     JournalLine[]
+  budgets          Budget[]
+  savingsGoals     SavingsGoal[]
+
+  @@unique([familyId, name])
+  @@index([familyId])
+}
+
+model Category {
+  id        String       @id @default(cuid())
+  familyId  String
+  name      String
+  type      CategoryType @default(EXPENSE)
+  color     String?
+  icon      String?
+  isActive  Boolean      @default(true)
+  isDefault Boolean      @default(false)
+  parentId  String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  family       Family     @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  parent       Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children     Category[] @relation("CategoryParent")
+  transactions Transaction[]
+  budgets      Budget[]
+
+  @@unique([familyId, name, type])
+  @@index([familyId])
+}
+
+model Transaction {
+  id                  String            @id @default(cuid())
+  familyId            String
+  type                TransactionType
+  status              TransactionStatus @default(DRAFT)
+  description         String
+  amount              BigInt            // integer Rupiah
+  currency            String            @default("IDR")
+  transactionDate     DateTime
+  categoryId          String?
+  sourceAccountId     String?
+  destinationAccountId String?
+  channel             InputChannel      @default(DASHBOARD)
+  createdByUserId     String?
+  whatsappMessageId   String?
+  idempotencyKey      String?           @unique
+  notes               String?
+  voidOfTransactionId String?
+  voidReason          String?
+  confirmedAt         DateTime?
+  confirmedByUserId   String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  family            Family       @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  category          Category?    @relation(fields: [categoryId], references: [id])
+  sourceAccount     Account?     @relation("SourceAccount", fields: [sourceAccountId], references: [id])
+  destinationAccount Account?    @relation("DestinationAccount", fields: [destinationAccountId], references: [id])
+  createdBy         User?        @relation("TransactionCreator", fields: [createdByUserId], references: [id])
+  attachments       TransactionAttachment[]
+  journalEntry      JournalEntry?
+  voidOf            Transaction? @relation("TransactionVoid", fields: [voidOfTransactionId], references: [id])
+  voids             Transaction[] @relation("TransactionVoid")
+
+  @@index([familyId])
+  @@index([familyId, transactionDate])
+  @@index([familyId, type, status])
+  @@index([whatsappMessageId])
+}
+
+model TransactionAttachment {
+  id             String         @id @default(cuid())
+  transactionId  String?
+  familyId       String
+  type           AttachmentType @default(IMAGE)
+  mimeType       String
+  storagePath    String
+  originalName   String?
+  sizeBytes      Int?
+  ocrText        String?
+  extractedJson  Json?
+  uploadedAt     DateTime       @default(now())
+
+  transaction Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([transactionId])
+  @@index([familyId])
+}
+
+model JournalEntry {
+  id            String   @id @default(cuid())
+  familyId      String
+  transactionId String?  @unique
+  description   String
+  entryDate     DateTime
+  createdAt     DateTime @default(now())
+
+  family      Family        @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  transaction Transaction?  @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  lines       JournalLine[]
+
+  @@index([familyId])
+  @@index([familyId, entryDate])
+}
+
+model JournalLine {
+  id             String   @id @default(cuid())
+  journalEntryId String
+  accountId      String
+  debit          BigInt   @default(0)
+  credit         BigInt   @default(0)
+  memo           String?
+
+  journalEntry JournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Cascade)
+  account      Account      @relation(fields: [accountId], references: [id])
+
+  @@index([journalEntryId])
+  @@index([accountId])
+}
+
+model Budget {
+  id          String   @id @default(cuid())
+  familyId    String
+  categoryId  String
+  accountId   String?
+  periodYear  Int
+  periodMonth Int
+  amount      BigInt
+  alertAt     Int      @default(80) // percentage
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  family   Family   @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+  account  Account? @relation(fields: [accountId], references: [id])
+
+  @@unique([familyId, categoryId, periodYear, periodMonth])
+  @@index([familyId])
+}
+
+model SavingsGoal {
+  id             String   @id @default(cuid())
+  familyId       String
+  name           String
+  targetAmount   BigInt
+  currentAmount  BigInt   @default(0)
+  accountId      String?
+  targetDate     DateTime?
+  isCompleted    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  family       Family               @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  account      Account?             @relation(fields: [accountId], references: [id])
+  contributions SavingsContribution[]
+
+  @@index([familyId])
+}
+
+model SavingsContribution {
+  id            String   @id @default(cuid())
+  savingsGoalId String
+  amount        BigInt
+  note          String?
+  contributedAt DateTime @default(now())
+  transactionId String?
+
+  goal SavingsGoal @relation(fields: [savingsGoalId], references: [id], onDelete: Cascade)
+
+  @@index([savingsGoalId])
+}
+
+model WebhookEvent {
+  id             String        @id @default(cuid())
+  familyId       String?
+  provider       String        @default("whatsapp")
+  externalId     String        @unique
+  payload        Json
+  status         WebhookStatus @default(RECEIVED)
+  errorMessage   String?
+  receivedAt     DateTime      @default(now())
+  processedAt    DateTime?
+
+  family Family? @relation(fields: [familyId], references: [id], onDelete: SetNull)
+
+  @@index([externalId])
+  @@index([status])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  familyId   String
+  actorUserId String?
+  action     String
+  entityType String
+  entityId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+  actor  User?  @relation("AuditActor", fields: [actorUserId], references: [id])
+
+  @@index([familyId])
+  @@index([familyId, createdAt])
+}
+
+model NotificationPreference {
+  id        String   @id @default(cuid())
+  familyId  String
+  userId    String?
+  channel   String   @default("whatsapp")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+}

@@ -1,0 +1,77 @@
+"use client";
+import { useEffect, useState } from "react";
+import Nav from "@/components/Nav";
+import { formatRupiah } from "@/lib/money";
+
+export default function DashboardPage() {
+  const [balances, setBalances] = useState<any>(null);
+  const [summary, setSummary] = useState<any>(null);
+  const [recent, setRecent] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const [b, s, t] = await Promise.all([
+        fetch("/api/balances").then((r) => r.json()),
+        fetch("/api/reports/summary").then((r) => r.json()),
+        fetch("/api/transactions").then((r) => r.json()),
+      ]);
+      setBalances(b);
+      setSummary(s);
+      setRecent((t.transactions || []).slice(0, 8));
+      setLoading(false);
+    })();
+  }, []);
+
+  if (loading) return <div className="p-8 text-center">Memuat...</div>;
+
+  return (
+    <div>
+      <Nav />
+      <main className="max-w-6xl mx-auto p-4 space-y-6">
+        <h1 className="text-2xl font-bold">Dashboard</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card title="Total Aset Kas" value={formatRupiah(BigInt(balances?.total || "0"))} />
+          <Card title="Pemasukan Bulan Ini" value={formatRupiah(BigInt(summary?.income || "0"))} />
+          <Card title="Pengeluaran Bulan Ini" value={formatRupiah(BigInt(summary?.expense || "0"))} />
+          <Card title="Selisih" value={formatRupiah(BigInt(summary?.net || "0"))} />
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="bg-white rounded-xl shadow p-4">
+            <h2 className="font-semibold mb-3">Rekening</h2>
+            <ul className="divide-y">
+              {(balances?.accounts || []).map((a: any) => (
+                <li key={a.id} className="py-2 flex justify-between">
+                  <span>{a.name} <span className="text-xs text-gray-400">({a.type})</span></span>
+                  <span className="font-medium">{formatRupiah(BigInt(a.balance))}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="bg-white rounded-xl shadow p-4">
+            <h2 className="font-semibold mb-3">Transaksi Terbaru</h2>
+            <ul className="divide-y">
+              {recent.map((t: any) => (
+                <li key={t.id} className="py-2 flex justify-between text-sm">
+                  <span>{t.description}</span>
+                  <span className={t.type === "EXPENSE" ? "text-red-600" : "text-green-600"}>{formatRupiah(BigInt(t.amount))}</span>
+                </li>
+              ))}
+              {recent.length === 0 && <li className="py-2 text-gray-400">Belum ada transaksi</li>}
+            </ul>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function Card({ title, value }: { title: string; value: string }) {
+  return (
+    <div className="bg-white rounded-xl shadow p-4">
+      <div className="text-sm text-gray-500">{title}</div>
+      <div className="text-xl font-bold mt-1">{value}</div>
+    </div>
+  );
+}

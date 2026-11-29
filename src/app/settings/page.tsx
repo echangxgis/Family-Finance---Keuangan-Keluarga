@@ -1,0 +1,63 @@
+"use client";
+import { useEffect, useState } from "react";
+import Nav from "@/components/Nav";
+
+export default function SettingsPage() {
+  const [waAccounts, setWaAccounts] = useState<any[]>([]);
+  const [members, setMembers] = useState<any[]>([]);
+  const [phone, setPhone] = useState("");
+  const [name, setName] = useState("");
+
+  async function load() {
+    const [w, m] = await Promise.all([
+      fetch("/api/whatsapp-accounts").then((r) => r.json()),
+      fetch("/api/family/members").then((r) => r.json()),
+    ]);
+    setWaAccounts(w.accounts || []);
+    setMembers(m.members || []);
+  }
+  useEffect(() => { load(); }, []);
+
+  async function addPhone(e: React.FormEvent) {
+    e.preventDefault();
+    await fetch("/api/whatsapp-accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phoneE164: phone, displayName: name }) });
+    setPhone(""); setName("");
+    load();
+  }
+
+  return (
+    <div>
+      <Nav />
+      <main className="max-w-4xl mx-auto p-4 space-y-6">
+        <h1 className="text-2xl font-bold">Pengaturan</h1>
+        <div className="bg-white rounded-xl shadow p-4">
+          <h2 className="font-semibold mb-3">Nomor WhatsApp Terdaftar</h2>
+          <form onSubmit={addPhone} className="flex gap-2 mb-4 flex-wrap">
+            <input className="border rounded px-3 py-2 flex-1" placeholder="+628..." value={phone} onChange={(e) => setPhone(e.target.value)} required />
+            <input className="border rounded px-3 py-2" placeholder="Nama" value={name} onChange={(e) => setName(e.target.value)} />
+            <button className="bg-blue-600 text-white px-4 py-2 rounded">Tambah</button>
+          </form>
+          <ul className="divide-y">
+            {waAccounts.map((a) => (
+              <li key={a.id} className="py-2 flex justify-between">
+                <span>{a.displayName || a.phoneE164}</span>
+                <span className="text-sm text-gray-500">{a.phoneE164} {a.verified ? "✓" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="bg-white rounded-xl shadow p-4">
+          <h2 className="font-semibold mb-3">Anggota Keluarga</h2>
+          <ul className="divide-y">
+            {members.map((m) => (
+              <li key={m.id} className="py-2 flex justify-between">
+                <span>{m.user?.name}</span>
+                <span className="text-sm text-gray-500">{m.user?.email} — {m.role}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </main>
+    </div>
+  );
+}
