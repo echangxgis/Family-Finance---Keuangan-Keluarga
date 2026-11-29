@@ -42,6 +42,9 @@ export default function LoginPage() {
         <p className="text-center text-sm">
           Belum punya akun? <a href="/register" className="text-blue-600">Daftar</a>
         </p>
+        <p className="text-center text-xs text-gray-400">
+          <a href="/privacy" className="hover:underline">Kebijakan Privasi</a> · <a href="/terms" className="hover:underline">Syarat & Ketentuan</a>
+        </p>
       </form>
     </div>
   );
