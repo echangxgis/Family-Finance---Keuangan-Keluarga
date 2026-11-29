@@ -17,6 +17,26 @@ export default function ReportsPage() {
   }
   useEffect(() => { load(); }, []);
 
+  async function exportPdf() {
+    if (!data) return;
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF();
+    doc.setFontSize(16);
+    doc.text("Laporan Keuangan Keluarga", 14, 20);
+    doc.setFontSize(11);
+    doc.text(`Pemasukan: ${formatRupiah(BigInt(data.income))}`, 14, 32);
+    doc.text(`Pengeluaran: ${formatRupiah(BigInt(data.expense))}`, 14, 40);
+    doc.text(`Selisih: ${formatRupiah(BigInt(data.net))}`, 14, 48);
+    let y = 60;
+    doc.text("Pengeluaran per Kategori", 14, y); y += 8;
+    if (data.byCategory) {
+      for (const [k, v] of Object.entries(data.byCategory)) {
+        doc.text(`${k}: ${formatRupiah(BigInt(v as string))}`, 14, y); y += 7;
+      }
+    }
+    doc.save("laporan.pdf");
+  }
+
   function exportCsv() {
     if (!data?.transactions) return;
     const rows = [["Tanggal", "Jenis", "Keterangan", "Kategori", "Nominal", "Rekening"]];
@@ -50,6 +70,7 @@ export default function ReportsPage() {
           <input type="date" className="border rounded px-3 py-2" value={to} onChange={(e) => setTo(e.target.value)} />
           <button onClick={load} className="bg-blue-600 text-white px-4 py-2 rounded">Terapkan</button>
           <button onClick={exportCsv} className="bg-green-600 text-white px-4 py-2 rounded">Ekspor CSV</button>
+          <button onClick={exportPdf} className="bg-purple-600 text-white px-4 py-2 rounded">Ekspor PDF</button>
         </div>
         {data && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
