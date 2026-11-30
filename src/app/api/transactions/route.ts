@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/api-auth";
 import { createTransaction } from "@/lib/finance";
 import { z } from "zod";
 import { TransactionType } from "@prisma/client";
+import { serializeBigInt } from "@/lib/serialize";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -39,7 +40,7 @@ export async function GET(req: NextRequest) {
     include: { category: true, sourceAccount: true, destinationAccount: true, createdBy: true, attachments: true },
     take: 200,
   });
-  return NextResponse.json({ transactions });
+  return NextResponse.json(serializeBigInt({ transactions }));
 }
 
 const schema = z.object({
@@ -76,7 +77,7 @@ export async function POST(req: NextRequest) {
       status: (data.status as any) || "FINAL",
       idempotencyKey: data.idempotencyKey,
     });
-    return NextResponse.json({ transaction: res.transaction, duplicate: res.duplicate });
+    return NextResponse.json(serializeBigInt({ transaction: res.transaction, duplicate: res.duplicate }));
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "error" }, { status: 400 });
   }

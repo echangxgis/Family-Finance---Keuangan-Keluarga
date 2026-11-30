@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
 import { z } from "zod";
+import { serializeBigInt } from "@/lib/serialize";
 
 export async function GET() {
   const auth = await requireAuth();
   if ("error" in auth) return auth.error;
   const goals = await prisma.savingsGoal.findMany({ where: { familyId: auth.familyId }, include: { account: true, contributions: true } });
-  return NextResponse.json({ goals });
+  return NextResponse.json(serializeBigInt({ goals }));
 }
 
 const schema = z.object({
@@ -32,7 +33,7 @@ export async function POST(req: NextRequest) {
         targetDate: data.targetDate ? new Date(data.targetDate) : null,
       },
     });
-    return NextResponse.json({ goal: g });
+    return NextResponse.json(serializeBigInt({ goal: g }));
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "error" }, { status: 400 });
   }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
+import { serializeBigInt } from "@/lib/serialize";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -28,12 +29,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.json({
+  return NextResponse.json(serializeBigInt({
     income: income.toString(),
     expense: expense.toString(),
     net: (income - expense).toString(),
     byCategory: Object.fromEntries(Object.entries(byCategory).map(([k, v]) => [k, v.toString()])),
     count: txs.length,
     transactions: txs,
-  });
+  }));
 }

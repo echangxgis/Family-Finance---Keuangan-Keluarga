@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
 import { voidTransaction, correctTransaction } from "@/lib/finance";
 import { z } from "zod";
+import { serializeBigInt } from "@/lib/serialize";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const auth = await requireAuth();
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     include: { category: true, sourceAccount: true, destinationAccount: true, attachments: true, journalEntry: { include: { lines: true } } },
   });
   if (!t) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ transaction: t });
+  return NextResponse.json(serializeBigInt({ transaction: t }));
 }
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +33,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const data = schema.parse(body);
     const amt = typeof data.amount === "string" ? BigInt(data.amount.replace(/[^\d-]/g, "")) : BigInt(Math.round(data.amount));
     const newTx = await correctTransaction(id, amt, auth.session.userId);
-    return NextResponse.json({ transaction: newTx });
+    return NextResponse.json(serializeBigInt({ transaction: newTx }));
   }
   // generic update of description/category/status
   const updated = await prisma.transaction.update({

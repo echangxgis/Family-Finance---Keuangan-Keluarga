@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuth } from "@/lib/api-auth";
 import { z } from "zod";
+import { serializeBigInt } from "@/lib/serialize";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     where: { familyId: auth.familyId, periodYear: year, periodMonth: month },
     include: { category: true, account: true },
   });
-  return NextResponse.json({ budgets });
+  return NextResponse.json(serializeBigInt({ budgets }));
 }
 
 const schema = z.object({
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
       create: { familyId: auth.familyId, categoryId: data.categoryId, accountId: data.accountId, periodYear: data.periodYear, periodMonth: data.periodMonth, amount, alertAt: data.alertAt || 80 },
       update: { amount, accountId: data.accountId, alertAt: data.alertAt || 80 },
     });
-    return NextResponse.json({ budget: b });
+    return NextResponse.json(serializeBigInt({ budget: b }));
   } catch (e: any) {
     return NextResponse.json({ error: e?.message || "error" }, { status: 400 });
   }
