@@ -80,6 +80,7 @@ model Family {
 
   members             FamilyMember[]
   whatsappAccounts    WhatsappAccount[]
+  telegramAccounts    TelegramAccount[]
   accounts            Account[]
   categories          Category[]
   transactions        Transaction[]
@@ -134,6 +135,26 @@ model WhatsappAccount {
 
   @@index([familyId])
   @@index([phoneE164])
+}
+
+model TelegramAccount {
+  id            String   @id @default(cuid())
+  familyId      String
+  userId        String?
+  telegramUserId String  @unique
+  chatId        String?
+  displayName   String?
+  username      String?
+  verified      Boolean  @default(false)
+  active        Boolean  @default(true)
+  verifiedAt    DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  family Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  @@index([familyId])
+  @@index([telegramUserId])
 }
 
 // ---------- Finance ----------

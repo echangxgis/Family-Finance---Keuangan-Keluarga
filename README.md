@@ -39,11 +39,14 @@ Aplikasi pencatatan keuangan keluarga berbasis web, terintegrasi WhatsApp, denga
 
 Lihat `.env.example`. Credential WhatsApp diperoleh dari Meta Developer Dashboard.
 
-## WhatsApp Webhook
+## Telegram Bot
 
-- Endpoint: `POST /api/whatsapp/webhook`
-- Verifikasi: `GET /api/whatsapp/webhook` dengan hub.verify_token
-- Atur webhook URL di Meta Dashboard ke `https://<domain>/api/whatsapp/webhook`.
+- Bot aktif: @Echangs_bot
+- Buat bot via @BotFather di Telegram, dapatkan token.
+- Set `TELEGRAM_BOT_TOKEN` di env.
+- Atur webhook: `https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://<domain>/api/telegram/webhook`
+- Endpoint: `POST /api/telegram/webhook`
+- Pengguna kirim `/start` ke bot untuk mendapatkan ID Telegram, lalu daftarkan di halaman Pengaturan.
 
 ## Testing
 
