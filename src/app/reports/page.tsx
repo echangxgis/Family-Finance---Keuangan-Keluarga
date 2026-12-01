@@ -5,6 +5,7 @@ import { formatRupiah } from "@/lib/money";
 
 export default function ReportsPage() {
   const [data, setData] = useState<any>(null);
+  const [transfers, setTransfers] = useState<any[]>([]);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
 
@@ -12,8 +13,12 @@ export default function ReportsPage() {
     const params = new URLSearchParams();
     if (from) params.set("from", from);
     if (to) params.set("to", to);
-    const res = await fetch(`/api/reports/summary?${params.toString()}`);
-    setData(await res.json());
+    const [r1, r2] = await Promise.all([
+      fetch(`/api/reports/summary?${params.toString()}`).then((r) => r.json()),
+      fetch(`/api/transactions?type=TRANSFER${from ? `&from=${from}` : ""}${to ? `&to=${to}` : ""}`).then((r) => r.json()),
+    ]);
+    setData(r1);
+    setTransfers(r2.transactions || []);
   }
   useEffect(() => { load(); }, []);
 
@@ -91,6 +96,33 @@ export default function ReportsPage() {
             </ul>
           </div>
         )}
+        <div className="bg-white rounded-xl shadow p-4">
+          <h2 className="font-semibold mb-3">Riwayat Kas Berpindah (Transfer)</h2>
+          {transfers.length === 0 ? (
+            <p className="text-gray-400 text-sm">Belum ada transfer.</p>
+          ) : (
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50">
+                <tr>
+                  <th className="p-2 text-left">Tanggal</th>
+                  <th className="p-2 text-left">Dari</th>
+                  <th className="p-2 text-left">Ke</th>
+                  <th className="p-2 text-right">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {transfers.map((t: any) => (
+                  <tr key={t.id} className="border-t">
+                    <td className="p-2">{new Date(t.transactionDate).toLocaleDateString("id-ID")}</td>
+                    <td className="p-2">{t.sourceAccount?.name || "-"}</td>
+                    <td className="p-2">{t.destinationAccount?.name || "-"}</td>
+                    <td className="p-2 text-right font-medium text-purple-600">{formatRupiah(BigInt(t.amount))}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
       </div>
     </AppShell>
   );

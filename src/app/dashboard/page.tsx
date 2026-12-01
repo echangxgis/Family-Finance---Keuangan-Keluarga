@@ -33,9 +33,14 @@ export default function DashboardPage() {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto p-4 space-y-6">
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center flex-wrap gap-2">
           <h1 className="text-2xl font-bold">Dashboard</h1>
-          <span className="text-xs text-gray-400">Diperbarui {lastUpdated ? lastUpdated.toLocaleTimeString("id-ID") : "-"} · auto-refresh 15s</span>
+          <div className="flex gap-2">
+            <a href="/transactions/new?type=TRANSFER" className="bg-purple-600 text-white px-3 py-1.5 rounded text-sm hover:bg-purple-700">⇄ Transfer</a>
+            <a href="/transactions/new?type=EXPENSE" className="bg-red-600 text-white px-3 py-1.5 rounded text-sm hover:bg-red-700">- Pengeluaran</a>
+            <a href="/transactions/new?type=INCOME" className="bg-green-600 text-white px-3 py-1.5 rounded text-sm hover:bg-green-700">+ Pemasukan</a>
+            <span className="text-xs text-gray-400 self-center">Diperbarui {lastUpdated ? lastUpdated.toLocaleTimeString("id-ID") : "-"} · auto-refresh 15s</span>
+          </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card title="Total Aset Kas" value={formatRupiah(BigInt(balances?.total || "0"))} />

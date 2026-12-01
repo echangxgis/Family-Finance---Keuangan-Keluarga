@@ -9,6 +9,9 @@ export default function NewTransactionPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const t = params.get("type");
+    if (t) setForm((f: any) => ({ ...f, type: t }));
     (async () => {
       const [a, c] = await Promise.all([fetch("/api/accounts").then((r) => r.json()), fetch("/api/categories").then((r) => r.json())]);
       setAccounts(a.accounts || []);
