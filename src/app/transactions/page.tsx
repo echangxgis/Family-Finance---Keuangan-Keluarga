@@ -60,7 +60,7 @@ export default function TransactionsPage() {
                     </td>
                   </tr>
                 ))}
-                {txs.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-gray-400">Belum ada transaksi</td></tr>}
+                {txs.length === 0 && <tr><td colSpan={7} className="p-4 text-center text-gray-500">Belum ada transaksi</td></tr>}
               </tbody>
             </table>
           </div>

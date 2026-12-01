@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+input::placeholder,
+textarea::placeholder {
+  color: #6b7280;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;

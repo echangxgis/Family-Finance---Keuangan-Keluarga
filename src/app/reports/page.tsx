@@ -99,7 +99,7 @@ export default function ReportsPage() {
         <div className="bg-white rounded-xl shadow p-4">
           <h2 className="font-semibold mb-3">Riwayat Kas Berpindah (Transfer)</h2>
           {transfers.length === 0 ? (
-            <p className="text-gray-400 text-sm">Belum ada transfer.</p>
+            <p className="text-gray-500 text-sm">Belum ada transfer.</p>
           ) : (
             <table className="w-full text-sm">
               <thead className="bg-gray-50">

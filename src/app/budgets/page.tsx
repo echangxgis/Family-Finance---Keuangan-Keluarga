@@ -49,7 +49,7 @@ export default function BudgetsPage() {
                     <td className="p-3 text-right">{formatRupiah(BigInt(b.amount))}</td>
                   </tr>
                 ))}
-                {budgets.length === 0 && <tr><td colSpan={2} className="p-4 text-center text-gray-400">Belum ada anggaran</td></tr>}
+                {budgets.length === 0 && <tr><td colSpan={2} className="p-4 text-center text-gray-500">Belum ada anggaran</td></tr>}
               </tbody>
             </table>
           </div>

@@ -49,7 +49,7 @@ export default function Sidebar() {
         {expanded ? <span className="font-bold text-blue-600 truncate">Family Finance</span> : <span className="font-bold text-blue-600">FF</span>}
         <button
           onClick={() => setPinned((p) => !p)}
-          className="text-gray-400 hover:text-blue-600"
+          className="text-gray-500 hover:text-blue-600"
           title={pinned ? "Lepas pin (auto-collapse)" : "Pin sidebar (tetap terbuka)"}
         >
           {pinned ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
@@ -98,16 +98,16 @@ export default function Sidebar() {
             <Link
               key={l.href}
               href={l.href}
-              className={`flex flex-col items-center justify-center flex-1 h-full ${active ? l.color : "text-gray-400"}`}
+              className={`flex flex-col items-center justify-center flex-1 h-full ${active ? l.color : "text-gray-500"}`}
             >
-              <Icon size={22} className={active ? l.color : "text-gray-400"} />
+              <Icon size={22} className={active ? l.color : "text-gray-500"} />
               <span className="text-[10px] mt-0.5">{l.label}</span>
             </Link>
           );
         })}
         <button
           onClick={() => setMobileOpen(true)}
-          className="flex flex-col items-center justify-center flex-1 h-full text-gray-400"
+          className="flex flex-col items-center justify-center flex-1 h-full text-gray-500"
           aria-label="Menu lainnya"
         >
           <Menu size={22} />
