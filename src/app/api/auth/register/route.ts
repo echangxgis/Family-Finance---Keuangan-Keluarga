@@ -8,6 +8,7 @@ const schema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   familyName: z.string().min(2).optional(),
+  inviteCode: z.string().optional(),
 });
 
 const DEFAULT_EXPENSE_CATEGORIES = [
@@ -50,38 +51,35 @@ export async function POST(req: NextRequest) {
       const user = await tx.user.create({
         data: { name: data.name, email: data.email, passwordHash },
       });
-      const family = await tx.family.create({
-        data: { name: data.familyName || `Keluarga ${data.name}` },
-      });
-      await tx.familyMember.create({
-        data: { familyId: family.id, userId: user.id, role: "OWNER" },
-      });
-      // default accounts
-      await tx.account.createMany({
-        data: [
-          { familyId: family.id, name: "BCA", type: "BANK", openingBalance: 0n },
-          { familyId: family.id, name: "Tunai", type: "CASH", openingBalance: 0n },
-          { familyId: family.id, name: "E-Wallet", type: "E_WALLET", openingBalance: 0n },
-        ],
-      });
-      // default categories
-      await tx.category.createMany({
-        data: [
-          ...DEFAULT_EXPENSE_CATEGORIES.map((n) => ({
-            familyId: family.id,
-            name: n,
-            type: "EXPENSE" as const,
-            isDefault: true,
-          })),
-          ...DEFAULT_INCOME_CATEGORIES.map((n) => ({
-            familyId: family.id,
-            name: n,
-            type: "INCOME" as const,
-            isDefault: true,
-          })),
-        ],
-      });
-      return { user, family };
+
+      let family: any;
+      let role: "OWNER" | "MEMBER" = "OWNER";
+
+      if (data.inviteCode) {
+        family = await tx.family.findUnique({ where: { inviteCode: data.inviteCode } });
+        if (!family) throw new Error("Kode undangan tidak valid");
+        role = "MEMBER";
+        await tx.familyMember.create({ data: { familyId: family.id, userId: user.id, role } });
+      } else {
+        family = await tx.family.create({ data: { name: data.familyName || `Keluarga ${data.name}` } });
+        await tx.familyMember.create({ data: { familyId: family.id, userId: user.id, role: "OWNER" } });
+        // default accounts
+        await tx.account.createMany({
+          data: [
+            { familyId: family.id, name: "BCA", type: "BANK", openingBalance: 0n },
+            { familyId: family.id, name: "Tunai", type: "CASH", openingBalance: 0n },
+            { familyId: family.id, name: "E-Wallet", type: "E_WALLET", openingBalance: 0n },
+          ],
+        });
+        // default categories
+        await tx.category.createMany({
+          data: [
+            ...DEFAULT_EXPENSE_CATEGORIES.map((n) => ({ familyId: family.id, name: n, type: "EXPENSE" as const, isDefault: true })),
+            ...DEFAULT_INCOME_CATEGORIES.map((n) => ({ familyId: family.id, name: n, type: "INCOME" as const, isDefault: true })),
+          ],
+        });
+      }
+      return { user, family, role };
     });
 
     await createSession({ userId: result.user.id, email: result.user.email });

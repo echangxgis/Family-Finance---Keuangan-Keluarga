@@ -8,6 +8,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [familyName, setFamilyName] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -18,7 +19,7 @@ export default function RegisterPage() {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, email, password, familyName }),
+      body: JSON.stringify({ name, email, password, familyName, inviteCode: inviteCode || undefined }),
     });
     const json = await res.json();
     setLoading(false);
@@ -39,6 +40,7 @@ export default function RegisterPage() {
         <input className="w-full border rounded px-3 py-2" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
         <input className="w-full border rounded px-3 py-2" placeholder="Password (min 8)" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
         <input className="w-full border rounded px-3 py-2" placeholder="Nama keluarga (opsional)" value={familyName} onChange={(e) => setFamilyName(e.target.value)} />
+        <input className="w-full border rounded px-3 py-2" placeholder="Kode undangan (jika bergabung ke keluarga)" value={inviteCode} onChange={(e) => setInviteCode(e.target.value)} />
         <button disabled={loading} className="w-full bg-blue-600 text-white rounded py-2 font-medium disabled:opacity-50">
           {loading ? "Memproses..." : "Daftar"}
         </button>

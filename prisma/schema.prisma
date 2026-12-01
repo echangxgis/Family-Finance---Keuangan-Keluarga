@@ -73,6 +73,7 @@ enum WebhookStatus {
 model Family {
   id          String   @id @default(cuid())
   name        String
+  inviteCode  String   @unique @default(cuid())
   timezone    String   @default("Asia/Jayapura")
   currency    String   @default("IDR")
   createdAt   DateTime @default(now())

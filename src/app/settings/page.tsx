@@ -10,16 +10,19 @@ export default function SettingsPage() {
   const [name, setName] = useState("");
   const [tgId, setTgId] = useState("");
   const [tgName, setTgName] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
 
   async function load() {
-    const [w, t, m] = await Promise.all([
+    const [w, t, m, inv] = await Promise.all([
       fetch("/api/whatsapp-accounts").then((r) => r.json()),
       fetch("/api/telegram-accounts").then((r) => r.json()),
       fetch("/api/family/members").then((r) => r.json()),
+      fetch("/api/family/invite").then((r) => r.json()),
     ]);
     setWaAccounts(w.accounts || []);
     setTgAccounts(t.accounts || []);
     setMembers(m.members || []);
+    setInviteCode(inv.inviteCode || "");
   }
   useEffect(() => { load(); }, []);
 
@@ -73,6 +76,14 @@ export default function SettingsPage() {
               </li>
             ))}
           </ul>
+        </div>
+        <div className="bg-white rounded-xl shadow p-4">
+          <h2 className="font-semibold mb-3">Kode Undangan Keluarga</h2>
+          <p className="text-sm text-gray-500 mb-3">Bagikan kode ini ke istri/suami agar bisa bergabung ke keluarga yang sama saat mendaftar.</p>
+          <div className="flex gap-2">
+            <input readOnly className="border rounded px-3 py-2 flex-1 font-mono bg-gray-50" value={inviteCode} />
+            <button onClick={() => { navigator.clipboard.writeText(inviteCode); alert("Kode disalin"); }} className="bg-blue-600 text-white px-4 py-2 rounded">Salin</button>
+          </div>
         </div>
         <div className="bg-white rounded-xl shadow p-4">
           <h2 className="font-semibold mb-3">Anggota Keluarga</h2>
