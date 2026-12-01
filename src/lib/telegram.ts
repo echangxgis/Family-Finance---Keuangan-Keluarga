@@ -1,15 +1,17 @@
 const TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const BASE = "https://api.telegram.org";
 
-export async function sendTelegramText(chatId: string | number, text: string) {
+export async function sendTelegramText(chatId: string | number, text: string, replyMarkup?: any) {
   if (!TOKEN) {
     console.log("[TG MOCK] to", chatId, ":", text);
     return { mock: true };
   }
+  const body: any = { chat_id: chatId, text, parse_mode: "HTML" };
+  if (replyMarkup) body.reply_markup = replyMarkup;
   const res = await fetch(`${BASE}/bot${TOKEN}/sendMessage`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: "HTML" }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) {
     const err = await res.text();

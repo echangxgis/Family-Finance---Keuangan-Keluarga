@@ -29,14 +29,24 @@ export async function handleTelegramUpdate(update: any) {
   const fromName = msg.from?.first_name || msg.from?.username || "Pengguna";
   if (!chatId || !fromId) return;
 
+  const replyKeyboard = {
+    keyboard: [
+      [{ text: "💰 Saldo" }, { text: "📊 Laporan" }],
+      [{ text: "📝 Catat" }, { text: "🔗 Hubungkan" }],
+      [{ text: "❓ Bantuan" }],
+    ],
+    resize_keyboard: true,
+    one_time_keyboard: false,
+  };
+
   // /start command
   const text = textOf(msg).trim();
-  if (text.startsWith("/start")) {
-    await sendTelegramText(chatId, `Halo ${fromName}! 👋\n\nID Telegram Anda: <code>${fromId}</code>\n\nUntuk mencatat keuangan, minta pemilik akun keluarga mendaftarkan ID ini di halaman Pengaturan aplikasi. Setelah terdaftar, Anda bisa menggunakan perintah seperti:\n- Saldo\n- Pemasukan gaji Rp8.000.000 masuk BCA\n- Pengeluaran belanja Rp250.000\n- Rekap bulan ini`);
+  if (text.startsWith("/start") || text === "🏠 Start") {
+    await sendTelegramText(chatId, `Halo ${fromName}! 👋\n\nID Telegram Anda: <code>${fromId}</code>\n\nUntuk mencatat keuangan, minta pemilik akun keluarga mendaftarkan ID ini di halaman Pengaturan aplikasi. Setelah terdaftar, gunakan menu di bawah.`, replyKeyboard);
     return;
   }
-  if (text.startsWith("/help") || text === "") {
-    await sendTelegramText(chatId, "Perintah: Saldo, Saldo BCA, Pemasukan hari ini, Pengeluaran hari ini, Rekap bulan ini, Transaksi terakhir, Anggaran bulan ini, Target tabungan, Batalkan <id>, Koreksi <id> menjadi Rp...");
+  if (text.startsWith("/help")) {
+    await sendTelegramText(chatId, "Perintah: Saldo, Saldo BCA, Pemasukan ... Rp..., Pengeluaran ... Rp..., Rekap/Laporan bulan ini, Transaksi terakhir, Anggaran bulan ini, Target tabungan, Batalkan <id>, Koreksi <id> menjadi Rp...", replyKeyboard);
     return;
   }
 
@@ -83,7 +93,8 @@ export async function handleTelegramUpdate(update: any) {
     }
   }
 
-  const body = text.trim();
+  // normalize button text (strip emoji & extra spaces)
+  const body = text.replace(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{27BF}]/gu, "").trim() || text.trim();
   const lower = body.toLowerCase();
 
   function findAccount(t: string) {
@@ -97,6 +108,24 @@ export async function handleTelegramUpdate(update: any) {
   function findCategory(t: string, type: "INCOME" | "EXPENSE") {
     const l = t.toLowerCase();
     return categories.find((c) => (c.type === type || c.type === "BOTH") && l.includes(c.name.toLowerCase().split(" ")[0]));
+  }
+
+  // catat (prompt)
+  if (lower === "catat") {
+    await sendTelegramText(chatId, "Ketik transaksi Anda, contoh:\n- Pemasukan gaji Rp8.000.000 masuk BCA\n- Pengeluaran belanja Rp250.000\n- Transfer dari BCA ke Tunai Rp100.000\n\nAnda juga bisa kirim foto nota.", replyKeyboard);
+    return;
+  }
+
+  // hubungkan
+  if (lower === "hubungkan") {
+    await sendTelegramText(chatId, `ID Telegram Anda: <code>${fromId}</code>\n\nMinta pemilik akun keluarga mendaftarkan ID ini di halaman Pengaturan aplikasi (menu Akun Telegram Terdaftar).`, replyKeyboard);
+    return;
+  }
+
+  // bantuan
+  if (lower === "bantuan" || lower === "help") {
+    await sendTelegramText(chatId, "Perintah:\n- Saldo / Saldo BCA\n- Pemasukan ... Rp... masuk ...\n- Pengeluaran ... Rp...\n- Transfer dari ... ke ... Rp...\n- Rekap / Laporan bulan ini\n- Transaksi terakhir\n- Anggaran bulan ini\n- Target tabungan\n- Batalkan <id>\n- Koreksi <id> menjadi Rp...", replyKeyboard);
+    return;
   }
 
   // saldo
@@ -137,8 +166,8 @@ export async function handleTelegramUpdate(update: any) {
     return;
   }
 
-  // rekap
-  if (lower.includes("pemasukan hari ini") || lower.includes("pengeluaran hari ini") || lower.includes("rekap") || lower.includes("bulan ini") || lower.includes("minggu ini")) {
+  // rekap / laporan
+  if (lower.includes("pemasukan hari ini") || lower.includes("pengeluaran hari ini") || lower.includes("rekap") || lower.includes("bulan ini") || lower.includes("minggu ini") || lower.includes("laporan")) {
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), 1);
     const end = new Date(now.getFullYear(), now.getMonth() + 1, 1);
