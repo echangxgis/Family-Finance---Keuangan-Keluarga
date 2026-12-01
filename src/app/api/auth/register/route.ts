@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { hashPassword, createSession } from "@/lib/auth";
 import { z } from "zod";
+import crypto from "crypto";
 
 const schema = z.object({
   name: z.string().min(2),
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
         role = "MEMBER";
         await tx.familyMember.create({ data: { familyId: family.id, userId: user.id, role } });
       } else {
-        family = await tx.family.create({ data: { name: data.familyName || `Keluarga ${data.name}` } });
+        family = await tx.family.create({ data: { name: data.familyName || `Keluarga ${data.name}`, inviteCode: crypto.randomUUID() } });
         await tx.familyMember.create({ data: { familyId: family.id, userId: user.id, role: "OWNER" } });
         // default accounts
         await tx.account.createMany({
