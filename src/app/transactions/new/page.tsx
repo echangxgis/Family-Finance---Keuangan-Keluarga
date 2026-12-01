@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Nav from "@/components/Nav";
+import AppShell from "@/components/AppShell";
 
 export default function NewTransactionPage() {
   const [accounts, setAccounts] = useState<any[]>([]);
@@ -33,9 +33,8 @@ export default function NewTransactionPage() {
   const incomeCats = categories.filter((c) => c.type === "INCOME" || c.type === "BOTH");
 
   return (
-    <div>
-      <Nav />
-      <main className="max-w-xl mx-auto p-4">
+    <AppShell>
+      <div className="max-w-xl mx-auto p-4">
         <h1 className="text-2xl font-bold mb-4">Tambah Transaksi</h1>
         <form onSubmit={submit} className="bg-white rounded-xl shadow p-6 space-y-4">
           <select className="w-full border rounded px-3 py-2" value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
@@ -78,7 +77,7 @@ export default function NewTransactionPage() {
             {loading ? "Menyimpan..." : "Simpan"}
           </button>
         </form>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

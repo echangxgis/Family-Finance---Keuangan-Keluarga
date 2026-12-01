@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Nav from "@/components/Nav";
+import AppShell from "@/components/AppShell";
 import { formatRupiah } from "@/lib/money";
 
 export default function BudgetsPage() {
@@ -27,9 +27,8 @@ export default function BudgetsPage() {
   }
 
   return (
-    <div>
-      <Nav />
-      <main className="max-w-4xl mx-auto p-4">
+    <AppShell>
+      <div className="max-w-4xl mx-auto p-4">
         <h1 className="text-2xl font-bold mb-4">Anggaran</h1>
         <form onSubmit={submit} className="bg-white rounded-xl shadow p-4 mb-4 flex flex-wrap gap-2">
           <select className="border rounded px-3 py-2" value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} required>
@@ -55,7 +54,7 @@ export default function BudgetsPage() {
             </table>
           </div>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }

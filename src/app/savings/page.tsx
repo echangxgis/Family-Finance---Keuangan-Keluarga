@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import Nav from "@/components/Nav";
+import AppShell from "@/components/AppShell";
 import { formatRupiah } from "@/lib/money";
 
 export default function SavingsPage() {
@@ -30,9 +30,8 @@ export default function SavingsPage() {
   }
 
   return (
-    <div>
-      <Nav />
-      <main className="max-w-4xl mx-auto p-4 space-y-6">
+    <AppShell>
+      <div className="max-w-4xl mx-auto p-4 space-y-6">
         <h1 className="text-2xl font-bold">Target Tabungan</h1>
         <form onSubmit={createGoal} className="bg-white rounded-xl shadow p-4 flex flex-wrap gap-2">
           <input className="border rounded px-3 py-2 flex-1" placeholder="Nama target" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
@@ -65,7 +64,7 @@ export default function SavingsPage() {
           <input className="border rounded px-3 py-2" placeholder="Nominal" value={contrib.amount} onChange={(e) => setContrib({ ...contrib, amount: e.target.value })} required />
           <button className="bg-green-600 text-white px-4 py-2 rounded">Setor</button>
         </form>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
